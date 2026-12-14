@@ -98,7 +98,7 @@ Step 3 — Merge with `--match-head-commit <head>` only when all of these hold:
 - Every required CI check passes, except the checks the user exempts. While checks are pending, wait with `gh pr checks <N> --watch`.
 - Branch protection does not wait on an approval. If it does, stop and say whose approval it needs.
 
-Step 4 — After a merge, merge the base branch into the next PR, resolve conflicts, and push. If the merge commit changed files the PR touches, go back to Step 1. Otherwise go to Step 3 on the new head.
+Step 4 — After a merge, merge the base branch into the next PR, resolve conflicts, and push. If the merge commit changed files the PR touches, run `/pr-review-ste --fix --since <head before the merge> <N>` and apply Step 2 to its findings. Otherwise go to Step 3 on the new head.
 
 Skip a PR that becomes a draft or is closed, and say so.
 
@@ -172,7 +172,7 @@ Three PRs split one refactor and touch overlapping files.
 **Output:**
 
 1. #5513: one P3 found and fixed; CI passes except SonarCloud (exempt); merged.
-2. #5514: merging the base branch conflicts in five files the PR touches. Conflicts resolved and pushed; Step 1 runs again on the new head with no findings; merged.
+2. #5514: merging the base branch conflicts in five files the PR touches. Conflicts resolved and pushed; `--since` reviews those five files with no findings; merged.
 3. #5515: same as #5514, with 19 conflicts; merged.
 
 | PR | Rounds | P0 | P1 | P2 | P3 | Result |
@@ -188,4 +188,4 @@ Exempted: SonarCloud Code Analysis.
 ## Notes
 
 - Depends on `pr-review-ste` for review, priorities, fixes and outcome posts.
-- The base-branch re-review in Step 4 re-runs the whole PR review; `pr-review-ste` has no file-scoped mode.
+- The re-review in Step 4 covers only the files the base-branch merge changed (`pr-review-ste --since`).

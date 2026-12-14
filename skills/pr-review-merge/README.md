@@ -10,7 +10,7 @@ This skill:
 - Loops review → fix while P0–P2 findings remain, and stops after three rounds
 - Merges with `--match-head-commit` only when the head was reviewed, no P0–P2 remain, every P3 has an outcome post, no thread is open, and required CI passes
 - Treats only the checks the user names as exempt
-- After each merge, merges the base branch into the next PR and reviews it again when that changed its files
+- After each merge, merges the base branch into the next PR and reviews the files that merge changed (`pr-review-ste --since`)
 - Skips PRs that become drafts or close, and stops on product decisions, unrelated CI failures and required approvals
 
 ---
@@ -29,7 +29,7 @@ states, so the loop ends and a run can be checked afterwards.
 1. **Review** — `pr-review-ste --fix` on the current head
 2. **Loop** — back to 1 while P0–P2 are found or fixed (at most 3 rounds)
 3. **Merge** — only when every merge condition holds on the head
-4. **Next PR** — merge the base branch, resolve conflicts, push; review again if the PR's files changed
+4. **Next PR** — merge the base branch, resolve conflicts, push; review only the files the merge changed (`--since`)
 
 ---
 

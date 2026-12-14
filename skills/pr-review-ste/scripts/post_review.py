@@ -48,6 +48,7 @@ TEXT = {
         "approve_later": "> P3 제안만 있어, 제안을 반영한 뒤 그 커밋 기준으로 승인합니다.",
         "last_push_note": "> 이 저장소는 마지막으로 push한 사람의 승인을 인정하지 않습니다. 수정 커밋은 다른 리뷰어의 승인이 필요합니다.",
         "own_p0": "> P0 가 있으나 본인 PR 이라 변경 요청 대신 댓글로 남깁니다.",
+        "since_note": "> {sha} 이후 바뀐 파일만 리뷰했습니다.",
     },
     "en": {
         "label": {"P0": "Blocking", "P1": "Fix before merge", "P2": "Fix recommended", "P3": "Optional"},
@@ -64,6 +65,7 @@ TEXT = {
         "approve_later": "> Only P3 suggestions remain. The approval follows on the commit that applies them.",
         "last_push_note": "> This repository does not count an approval from the last pusher. The fix commit needs another reviewer's approval.",
         "own_p0": "> This PR has a P0. It is your own PR, so this review is a comment, not a change request.",
+        "since_note": "> Reviewed only the files changed since {sha}.",
     },
 }
 
@@ -103,6 +105,9 @@ def validate(data: dict) -> list[dict]:
             sys.exit(f"findings JSON is missing '{key}'")
     if not isinstance(data["lang"], str) or data["lang"] not in TEXT:
         sys.exit(f"lang is {data['lang']!r}; use one of {tuple(TEXT)}")
+    since = data.get("since")
+    if since is not None and not (isinstance(since, str) and re.fullmatch(r"[0-9a-f]{7,40}", since)):
+        sys.exit(f"since is {since!r}; use a commit SHA")
     findings = data["findings"]
     for i, f in enumerate(findings):
         missing = [k for k in ("priority", "file", "line", "title", "body") if k not in f]
@@ -243,6 +248,10 @@ def build(
         # The P3s get fixed on the branch next; that push would lift an approval given now, so it waits for the fix report.
         event = "COMMENT"
         lines += ["", t["approve_later"]]
+    if data.get("since"):
+        # A scoped review must say so: its approval or "no findings" covers only those files.
+        link = f"[`{data['since'][:7]}`](https://github.com/{data['repo']}/commit/{data['since']})"
+        lines += ["", t["since_note"].format(sha=link)]
     if event == "APPROVE":
         line = approval_line(t, data["repo"], data["head_sha"], bool(findings))
         lines = [line, "", *lines] if findings else [line]
