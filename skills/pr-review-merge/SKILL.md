@@ -63,6 +63,7 @@ Do not run this skill without:
 
 - [ ] The `pr-review-ste` skill installed
 - [ ] `gh` authenticated with rights to push to the PR branches and merge
+- [ ] `python3` 3.9+ on `PATH` for the merge gate (without it the gate silently does nothing)
 - [ ] A local checkout of the repository, with a worktree per PR branch or permission to create one
 
 Optional but recommended:
@@ -193,6 +194,12 @@ After the go-ahead: the review finds one P3, `--fix` fixes it, CI passes, and
 Three PRs split one refactor and touch overlapping files.
 
 **Output:**
+
+The gate starts with the exempt check:
+
+```bash
+python3 <skill-dir>/scripts/merge_gate.py init --repo <owner/repo> --prs 5513 5514 5515 --exempt SonarCloud
+```
 
 1. #5513: one P3 found and fixed; CI passes except SonarCloud (exempt); merged.
 2. #5514: merging the base branch conflicts in five files the PR touches. Conflicts resolved and pushed; `--since` reviews those five files with no findings; merged.
