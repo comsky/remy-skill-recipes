@@ -96,6 +96,9 @@ until every PR in the list is merged, closed or a draft:
 python3 <skill-dir>/scripts/merge_gate.py init --repo <owner/repo> --prs <N> [<N> ...] [--exempt "<check name>" ...]
 ```
 
+`--exempt` matches a check whose name contains the text, ignoring case
+(`SonarCloud` matches `SonarCloud Code Analysis`).
+
 Work through the PRs in the order given. For each PR:
 
 Step 1 — Run `/pr-review-ste --fix <N>` on the current head.
@@ -117,8 +120,9 @@ Skip a PR that becomes a draft or is closed, and say so.
 
 When a CI check fails because of this PR, fix it, push, and go back to Step 1.
 Stop and ask the user when a conflict needs a product decision, or when a CI
-check fails for a reason this PR did not cause. Before you stop, release the
-gate with the reason, then report:
+check fails for a reason this PR did not cause. Every stop this procedure names
+(these two, three rounds of P0–P2 in Step 2, a required approval in Step 3)
+releases the gate first, with the reason, then reports:
 
 ```bash
 python3 <skill-dir>/scripts/merge_gate.py stop --reason "<why>"
@@ -209,4 +213,4 @@ Exempted: SonarCloud Code Analysis.
 - Depends on `pr-review-ste` for review, priorities, fixes and outcome posts.
 - The re-review in Step 4 covers only the files the base-branch merge changed (`pr-review-ste --since`).
 - The Stop hook in the frontmatter runs `merge_gate.py hook` whenever the session tries to stop. It reads GitHub (PR state, merge conflicts, unresolved threads, required checks minus the exempt ones) and blocks the stop with what is left on the first open PR. It does nothing when the session has no run, when the run is done or released, while a background task runs (its end resumes the session), or when GitHub cannot be read. After 30 blocks it releases the run on its own.
-- The run's state lives in `~/.claude/pr-review-merge/<session id>.json`. `merge_gate.py status` prints what still holds each PR.
+- The run's state lives in `~/.claude/pr-review-merge/<session id>.json`. `merge_gate.py status` prints what still holds each PR. `init` removes state files older than a week.

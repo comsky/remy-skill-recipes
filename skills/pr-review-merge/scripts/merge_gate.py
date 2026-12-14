@@ -31,6 +31,8 @@ STATE_DIR = Path.home() / ".claude" / "pr-review-merge"
 # The host stops honoring repeated blocks on its own; this cap ends a run that
 # cannot progress (e.g. a check that never finishes) with a clear reason.
 MAX_BLOCKS = 30
+# Finished runs leave their state file behind; init removes ones older than this.
+STALE_SECONDS = 7 * 24 * 3600
 
 
 def state_path(session_id: str) -> Path:
@@ -72,13 +74,18 @@ def unresolved_threads(repo: str, number: int) -> int:
     return sum(1 for t in nodes if not t["isResolved"])
 
 
+def is_exempt(name: str, exempt: set[str]) -> bool:
+    """The user names a check loosely ("SonarCloud"); match it case-insensitively inside the full name."""
+    return any(e.lower() in name.lower() for e in exempt if e.strip())
+
+
 def check_problems(repo: str, number: int, exempt: set[str]) -> tuple[list[str], list[str]]:
     """Failing and pending required checks, minus the exempt ones."""
     checks = gh_checks(str(number), "--repo", repo, "--required", "--json", "name,bucket")
     if checks is None:  # no required checks configured: every check counts
         checks = gh_checks(str(number), "--repo", repo, "--json", "name,bucket") or []
-    failing = [c["name"] for c in checks if c["bucket"] in ("fail", "cancel") and c["name"] not in exempt]
-    pending = [c["name"] for c in checks if c["bucket"] == "pending" and c["name"] not in exempt]
+    failing = [c["name"] for c in checks if c["bucket"] in ("fail", "cancel") and not is_exempt(c["name"], exempt)]
+    pending = [c["name"] for c in checks if c["bucket"] == "pending" and not is_exempt(c["name"], exempt)]
     return failing, pending
 
 
@@ -113,6 +120,10 @@ def cmd_init(args: argparse.Namespace) -> None:
     sid = os.environ.get("CLAUDE_CODE_SESSION_ID")
     if not sid:
         sys.exit("CLAUDE_CODE_SESSION_ID is not set; run this from the session's shell")
+    if STATE_DIR.exists():
+        for old in STATE_DIR.glob("*.json"):
+            if time.time() - old.stat().st_mtime > STALE_SECONDS:
+                old.unlink(missing_ok=True)
     save(sid, {"repo": args.repo, "prs": args.prs, "exempt": args.exempt, "status": "running",
                "blocks": 0, "started": int(time.time())})
     print(f"gate set for {args.repo} " + " ".join(f"#{n}" for n in args.prs))
