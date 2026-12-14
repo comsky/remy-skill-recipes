@@ -12,6 +12,7 @@
 - 사용자가 지정한 체크만 예외로 둠
 - 머지할 때마다 다음 PR 에 base 브랜치를 병합하고, PR 파일이 바뀌었으면 그 파일만 다시 리뷰(`pr-review-ste --since`)
 - 초안이 되거나 닫힌 PR 은 건너뛰고, 제품 결정·무관한 CI 실패·필요한 승인에서는 멈춤
+- PR 이 모두 머지될 때까지 세션을 붙잡아 둠: Stop hook(`scripts/merge_gate.py`)이 GitHub 상태를 확인해 일찍 멈추려는 것을 막으므로 goal 을 따로 입력할 필요가 없음
 
 ---
 
@@ -48,6 +49,7 @@ P3 를 고치면 head 가 바뀌고, base 브랜치를 병합하면 또 바뀌�
 | 파일 | 용도 |
 | --- | --- |
 | [SKILL.md](SKILL.md) | 절차, 머지 조건, 가드레일, 예시 |
+| [scripts/merge_gate.py](scripts/merge_gate.py) | Stop hook 게이트: PR 이 머지될 때까지 멈춤을 막음. `init`, `stop`, `status` |
 
 ---
 
