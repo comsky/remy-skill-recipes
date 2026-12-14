@@ -12,6 +12,7 @@ This skill:
 - Treats only the checks the user names as exempt
 - After each merge, merges the base branch into the next PR and reviews the files that merge changed (`pr-review-ste --since`)
 - Skips PRs that become drafts or close, and stops on product decisions, unrelated CI failures and required approvals
+- Holds the session open until the PRs are merged: a Stop hook (`scripts/merge_gate.py`) checks GitHub and blocks an early stop, so no goal needs to be typed
 
 ---
 
@@ -48,6 +49,7 @@ states, so the loop ends and a run can be checked afterwards.
 | File | Purpose |
 | --- | --- |
 | [SKILL.md](SKILL.md) | Procedure, merge conditions, guardrails, examples |
+| [scripts/merge_gate.py](scripts/merge_gate.py) | Stop-hook gate: blocks stopping until the PRs are merged; `init`, `stop`, `status` |
 
 ---
 

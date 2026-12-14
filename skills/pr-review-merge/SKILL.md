@@ -15,6 +15,11 @@ metadata:
   category: review
   maturity: draft
   estimated_time: 20-90 min (depends on CI time and the number of PRs)
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: 'python3 "${CLAUDE_SKILL_DIR:-$HOME/.claude/skills/pr-review-merge}/scripts/merge_gate.py" hook'
 ---
 
 # PR Review → Merge
@@ -83,6 +88,13 @@ the order they were created; else the open PR of the current branch
 user's go-ahead before starting. If there are none, stop and ask for the PR
 numbers. Never take PRs the session only mentioned.
 
+Once the list is fixed, start the gate. It keeps the session from stopping
+until every PR in the list is merged, closed or a draft:
+
+```bash
+python3 <skill-dir>/scripts/merge_gate.py init --repo <owner/repo> --prs <N> [<N> ...] [--exempt "<check name>" ...]
+```
+
 Work through the PRs in the order given. For each PR:
 
 Step 1 — Run `/pr-review-ste --fix <N>` on the current head.
@@ -104,7 +116,12 @@ Skip a PR that becomes a draft or is closed, and say so.
 
 When a CI check fails because of this PR, fix it, push, and go back to Step 1.
 Stop and ask the user when a conflict needs a product decision, or when a CI
-check fails for a reason this PR did not cause.
+check fails for a reason this PR did not cause. Before you stop, release the
+gate with the reason, then report:
+
+```bash
+python3 <skill-dir>/scripts/merge_gate.py stop --reason "<why>"
+```
 
 Done when every PR not skipped is MERGED and the head right before each merge
 commit met Step 3.
@@ -120,6 +137,7 @@ commit met Step 3.
 - Never treat a CI failure as exempt unless the user named that check.
 - With no PR numbers, post nothing and push nothing before the user confirms the list.
 - Stop on a product decision, an unrelated CI failure, a required approval, or three rounds of P0–P2.
+- Never release the gate (`merge_gate.py stop`) to end a run that can still continue; release it only for a stop this procedure names.
 
 ---
 
@@ -189,3 +207,5 @@ Exempted: SonarCloud Code Analysis.
 
 - Depends on `pr-review-ste` for review, priorities, fixes and outcome posts.
 - The re-review in Step 4 covers only the files the base-branch merge changed (`pr-review-ste --since`).
+- The Stop hook in the frontmatter runs `merge_gate.py hook` whenever the session tries to stop. It reads GitHub (PR state, merge conflicts, unresolved threads, required checks minus the exempt ones) and blocks the stop with what is left on the first open PR. It does nothing when the session has no run, when the run is done or released, while a background task runs (its end resumes the session), or when GitHub cannot be read. After 30 blocks it releases the run on its own.
+- The run's state lives in `~/.claude/pr-review-merge/<session id>.json`. `merge_gate.py status` prints what still holds each PR.
