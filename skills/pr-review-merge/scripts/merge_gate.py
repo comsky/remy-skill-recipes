@@ -29,7 +29,8 @@ from pathlib import Path
 
 STATE_DIR = Path.home() / ".claude" / "pr-review-merge"
 # The host stops honoring repeated blocks on its own; this cap ends a run that
-# cannot progress (e.g. a check that never finishes) with a clear reason.
+# cannot progress (e.g. a check that never finishes) with a clear reason. The
+# count restarts whenever another PR merges, so it counts blocks without progress.
 MAX_BLOCKS = 30
 # Finished runs leave their state file behind; init removes ones older than this.
 STALE_SECONDS = 7 * 24 * 3600
@@ -75,8 +76,11 @@ def unresolved_threads(repo: str, number: int) -> int:
 
 
 def is_exempt(name: str, exempt: set[str]) -> bool:
-    """The user names a check loosely ("SonarCloud"); match it case-insensitively inside the full name."""
-    return any(e.lower() in name.lower() for e in exempt if e.strip())
+    """The user names a check by its start ("SonarCloud"); match that prefix, ignoring case.
+
+    A prefix, not a substring: "test" must not exempt "unit-test" and "e2e-test".
+    """
+    return any(name.lower().startswith(e.strip().lower()) for e in exempt if e.strip())
 
 
 def check_problems(repo: str, number: int, exempt: set[str]) -> tuple[list[str], list[str]]:
@@ -163,6 +167,9 @@ def cmd_hook(_: argparse.Namespace) -> None:
         print(f"pr-review-merge gate could not read GitHub: {exc}", file=sys.stderr)
         return  # never trap the session on a gate error
     left = [(n, why) for n, st, why in results if st == "open"]
+    merged = sum(1 for _, st, _ in results if st == "merged")
+    if merged > state.get("merged", 0):
+        state.update(merged=merged, blocks=0)
     if not left:
         state["status"] = "done"
         save(sid, state)
