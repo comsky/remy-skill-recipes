@@ -41,6 +41,8 @@ P3 를 고치면 head 가 바뀌고, base 브랜치를 병합하면 또 바뀌�
 /pr-review-merge 5513 5514, SonarCloud는 무시해
 ```
 
+끝날 때까지 호스트가 실행을 붙잡아 두게 하려면, 먼저 완료 조건을 goal 로 걸어 둡니다([SKILL.md](SKILL.md)의 Notes 참고).
+
 ---
 
 ## 파일

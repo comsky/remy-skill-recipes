@@ -189,3 +189,11 @@ Exempted: SonarCloud Code Analysis.
 
 - Depends on `pr-review-ste` for review, priorities, fixes and outcome posts.
 - The re-review in Step 4 covers only the files the base-branch merge changed (`pr-review-ste --since`).
+- This skill does not keep itself running. A turn can end while CI runs in the background, and the agent judges "done" on its own. To have the host hold the run until the done condition holds, set it as a goal first, in the host's goal command, then invoke the skill:
+
+  ```text
+  /goal Every PR in #5513 #5514 #5515 that was not skipped is MERGED, and the head right before each merge commit met pr-review-merge Step 3.
+  /pr-review-merge 5513 5514 5515
+  ```
+
+  Keep the goal to the done condition: GitHub states a judge can check (PR state, reviewed head SHA, open threads, CI). A goal that names steps ("run --fix", "repeat") cannot be met once a PR is merged.

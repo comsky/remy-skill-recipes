@@ -41,6 +41,8 @@ states, so the loop ends and a run can be checked afterwards.
 /pr-review-merge 5513 5514, SonarCloud는 무시해
 ```
 
+To have the host hold the run until it is done, set the done condition as a goal first (see the Notes in [SKILL.md](SKILL.md)).
+
 ---
 
 ## Files
