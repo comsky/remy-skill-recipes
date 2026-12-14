@@ -73,6 +73,7 @@ Optional but recommended:
 - [ ] Review level: `low` · `medium` · `high` · `xhigh` · `max`, anywhere in the arguments (`xhigh`, `--level xhigh`, `level=xhigh`)
 - [ ] `--fix`, anywhere in the arguments
 - [ ] Comment language: `ko` · `en`, anywhere in the arguments (`--lang en`, `lang=en`). Overrides the detection in Step 1
+- [ ] `--since <sha>`: review only the files that changed between `<sha>` and the PR head (e.g., after merging the base branch into an already reviewed PR). One PR per run
 - [ ] Paths to related repositories when a PR changes a cross-repo contract
 - [ ] Repository rule files (AGENTS.md, CLAUDE.md, testing guidelines)
 - [ ] A host `/code-review` command (e.g., Claude Code). Without it, the built-in angles run instead
@@ -83,6 +84,7 @@ Argument rules:
 - A given level applies to every PR. Without one, each PR gets `high`, or `xhigh` if it is an ADR PR.
 - ADR PR: a PR whose changed files include at least one `.md` under `docs/ADR/` or `docs/adr/`.
 - An unknown language value counts as no language. Do not ask; note it in the final report.
+- `--since` with more than one PR, or a `<sha>` that is not an ancestor of the PR head: ignore it and review the whole PR. Note it in the final report.
 
 Invoking this skill approves one posted review per PR, including the approval
 of a P3-only PR. Invoking it with `--fix` also approves one fix commit and push
@@ -179,6 +181,18 @@ PR moved. Fetch from the remote that points to `<owner/repo>`, or repeat Step 1.
 Do not `checkout` or `switch` in a shared checkout. Read with `git show` and
 `git grep <pat> refs/remotes/pr/<N> -- <dir>`.
 
+With `--since <sha>`, set the review scope:
+
+```bash
+git -C <checkout> merge-base --is-ancestor <sha> refs/remotes/pr/<N>   # must succeed
+git -C <checkout> diff --name-only <sha> refs/remotes/pr/<N>   # files changed since <sha>
+```
+
+The scope is the files in both this list and the PR diff. A file the base
+branch changed but the PR does not touch is out of scope. If the scope is
+empty, post the review with no findings. Steps 2–6 then work only on the PR
+diff of the files in scope, and the findings JSON carries `"since": "<sha>"`.
+
 ### Step 2 — Review at the Chosen Level
 
 Candidates come from one of two sources. Use source A when the host provides
@@ -209,6 +223,7 @@ git -C <checkout> worktree add --detach <worktrees>/<repo>-pr<N>-fix refs/remote
   - Priority: assign per Step 3. `/code-review` gives none.
   - Confirm `line` on `refs/remotes/pr/<N>`. Correct it or drop the candidate if it does not point to the defect.
   - `verdict` `PLAUSIBLE` or missing: verify it in the code yourself, as for sub-agent findings. Drop it if you cannot.
+- With `--since`, drop every candidate whose `file` is outside the scope from Step 1. `/code-review` still reads the whole PR.
 - `/code-review` does not apply the ADR readings or the paired-PR contract check below. For ADR PRs and paired PRs, run those yourself and add the results as candidates.
 - Do not also run the finder sub-agents for this PR.
 - Keep the worktree for Step 6 when `--fix` is set. Otherwise remove it after this PR's review is posted.
@@ -319,6 +334,7 @@ Write one findings JSON per PR.
 
 - `line` is the line number on the PR head.
 - `lang` is the language from Step 1 (`ko` or `en`). The script writes its fixed labels and table headers in it.
+- `since` (optional) is the `--since` commit. The script then ends the body with a line that names it, so the review says it covered only the files changed since that commit.
 - `title` is the one-sentence summary; `body` is the detail below it, in the order of the inline comment template for `lang`. Both follow Step 4, whichever source found the finding. The script adds the `💡 **Pn**` mark.
 - Keep findings on lines outside the diff as they are. The script gives them a row in the body table like any other finding and puts their detail below the table.
 

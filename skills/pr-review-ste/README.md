@@ -16,6 +16,7 @@ This skill:
 - Derives the review event from the priorities: P0 → `REQUEST_CHANGES`, only P3 → `APPROVE`, otherwise `COMMENT`
 - Leaves review method, tool names, and level out of posted text
 - With `--fix`: fixes in an isolated worktree, pushes one commit without force, and posts each outcome
+- With `--since <sha>`: reviews only the files changed since that commit (e.g., after a base-branch merge), and says so in the review
 
 ---
 
