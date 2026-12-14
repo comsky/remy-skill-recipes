@@ -19,7 +19,8 @@ hooks:
   Stop:
     - hooks:
         - type: command
-          command: 'python3 "${CLAUDE_SKILL_DIR:-$HOME/.claude/skills/pr-review-merge}/scripts/merge_gate.py" hook'
+          # A project install puts the skill under the project, a personal one under ~/.claude; try each.
+          command: 'for d in "$CLAUDE_SKILL_DIR" "$CLAUDE_PROJECT_DIR/.claude/skills/pr-review-merge" "$HOME/.claude/skills/pr-review-merge"; do [ -f "$d/scripts/merge_gate.py" ] && exec python3 "$d/scripts/merge_gate.py" hook; done; exit 0'
 ---
 
 # PR Review → Merge
