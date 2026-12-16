@@ -6,7 +6,7 @@ account, and the checklist for verifying the result here after the merge.
 This skill:
 
 - Refreshes the facts first: issue state, every PR and branch that touches it, default branch
-- Replaces what the receiver cannot open (local paths, private pages, memory, unpushed branches) with content or repository citations
+- Uses accessible sources or authorized summaries and holds work that depends on local-only changes
 - Splits each item at the merge: code and tests go to the receiver, deployed checks stay here
 - Separates confirmed facts, each with a source, from assumptions
 - Asks for PR links, the merge order and a "waiting for verification" section back

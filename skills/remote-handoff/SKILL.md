@@ -80,6 +80,8 @@ Write in the user's language, in the reply, in this order. Before the brief,
 add a short note only for what the user must do or know first: a branch to
 push, work that turned out to be done or already under way. Add nothing else.
 
+Use the same `<item>` in both parts and in dependencies. Use `owner/repo#N` for an issue or `owner/repo — short task name` for agreed work without an issue.
+
 1. **The brief**: one fenced block the user can paste as it is. Use a longer fence when the brief contains fenced code. Sections, in this order; leave out a section that would be empty:
 
 ```text
@@ -89,9 +91,9 @@ push, work that turned out to be done or already under way. Add nothing else.
 <What the receiver has and lacks. Implement and open PRs only. Do not deploy, open a cluster, or claim a live check.>
 
 ## Work, in order
-1. <owner/repo#N> — <what to do>
+1. <item> — <what to do>
    - Done when: <a condition the receiver can check with code and tests; when the issue states it, point there and add only what differs>
-   - Depends on: <owner/repo#N, or nothing>
+   - Depends on: <item or nothing>
 
 ## What is known
 ### Confirmed
@@ -117,7 +119,7 @@ push, work that turned out to be done or already under way. Add nothing else.
 2. **The checklist**, outside the block, for this session. One line per check, checks to run before deployment first:
 
 ```text
-- [ ] <owner/repo#N> · <environment> · <before | after> deployment · <what to do> → <what must be seen>
+- [ ] <item> · <environment> · <before | after> deployment · <what to do> → <what must be seen>
 ```
 
 ---
@@ -126,11 +128,12 @@ push, work that turned out to be done or already under way. Add nothing else.
 
 Step 1 — Fix the scope. Take the work the user named. With none named, take the unfinished work this session decided on, not everything it mentioned. Ask only when two readings would send different work.
 
-Step 2 — Refresh the facts. The conversation may be days old, and the work may have moved since. Fetch each repository and read its current default branch. For each issue read:
+Step 2 — Refresh the facts. The conversation may be days old, and the work may have moved since. Fetch each repository and read its current default branch. For each item:
 
-- its state, body, comments and assignee
-- every PR that names it, merged ones included: `gh search prs --repo <owner/repo> --limit 100 <N>`. The list of PRs that close the issue is not enough, since a PR that does part of the work only refers to it and leaves it open. The search matches the bare number, so confirm each hit names the issue.
-- pushed branches that carry its number or touch the same files, with the date of their last commit: `git for-each-ref --sort=-committerdate refs/remotes/origin`
+- Read the issue state, body, comments and assignee if there is an issue.
+- Find open, closed and merged PRs in each involved repository. Start with `gh search prs --repo <owner/repo> --match title,body,comments --limit 100 <N>` for the issue number. Check the full reference on each hit. A partial fix may mention the issue without closing it. For work without an issue, search by task terms and inspect changes to the relevant files.
+- If the search fills the limit, split it into smaller creation date ranges where possible. If coverage remains uncertain, flag the gap and hold that item for confirmation.
+- List pushed branches with `git for-each-ref --sort=-committerdate --format='%(committerdate:iso8601) %(refname)' refs/remotes/origin`. Skip the symbolic HEAD and the default branch. For each branch, use `git diff --name-only <default-ref>...<branch-ref> --` to find overlap even when its name has no issue number. Inspect the actual changes on matches by name or file before deciding what they cover.
 
 Then sort it:
 
@@ -142,9 +145,8 @@ A fact you cannot check again moves to "Assumed".
 
 Step 3 — Find what the receiver cannot see, and fix each one:
 
-- **Uncommitted or unpushed work** the task builds on: tell the user which branch, and ask before pushing it. Name the pushed branch and commit in the brief.
-- **Local paths, scratch files, memory notes, this conversation**: copy the content that matters into the brief.
-- **Links that need this account** (private pages, shared documents, chat): copy the content, or cite the same fact from the repository or the issue. This includes links inside the issues you cite.
+- **Local prerequisites**: inspect the working tree, including untracked files, and the unpushed commits. A push omits uncommitted changes. Ask before committing or pushing. Cite the branch and commit only after verifying the remote contains the required changes. If they remain local, hold dependent work and tell the user what is missing.
+- **Local paths, scratch files, memory, conversation and private links** (including links in cited issues): prefer a source the receiver can open. Otherwise summarize only what the receiver is authorized to see. Omit restricted details. If sharing permission is unclear, ask before including the material and hold any work that needs it.
 - **Rules kept only in this machine's user settings**, such as who may merge or post comments: state the ones that bind this work. The receiver gets the rules committed in the repositories on its own, so leave those out; when unsure whether a rule is committed, state it.
 
 Step 4 — Split each item at the merge. What code and tests can show is the receiver's "Done when". What needs a deployed environment goes in the checklist, including what must be checked there before the change is deployed. An item with nothing to check there gets no checklist line.
@@ -215,7 +217,7 @@ GitHub 저장소만 볼 수 있다고 보고 썼습니다. 구현과 PR까지만
 
 ## 돌려줄 것
 - PR 링크
-- PR 본문의 "배포 후 검증 대기" 절: 배포 뒤 확인할 항목과 시험하지 않은 것
+- PR 본문의 "배포 검증 대기" 절에 배포 후 확인할 항목과 시험하지 않은 것을 적습니다.
 - 이 인계문과 달랐던 점
 ````
 
@@ -233,7 +235,8 @@ GitHub 저장소만 볼 수 있다고 보고 썼습니다. 구현과 PR까지만
 구현은 원격 머신의 다른 계정에서 하고 머지 후 검증은 여기서 할게. 넘길 인계문 써 줘.
 ```
 
-The session compared a private design page with the code and filed
+The user authorized sharing the button rules from a private design page.
+The session compared the page with the code and filed
 acme/api#131, acme/web#88 and acme/web#89. Since then an open PR, acme/web#93,
 has started on acme/web#89. The branch `feat/export-schema` in acme/api is not pushed.
 
@@ -276,7 +279,10 @@ GitHub 저장소만 볼 수 있고 두 저장소에 푸시할 수 있다고 보�
 
 ## 돌려줄 것
 - PR 링크와 머지 순서
-- 각 PR 본문의 "배포 후 검증 대기" 절: 배포 뒤 확인할 항목과 시험하지 않은 것
+- 각 PR 본문의 "배포 검증 대기" 절에 배포 전과 후에 확인할 항목을 나누고 시험하지 않은 것을 적습니다.
+  - API 배포 전에는 10만 행 이상인 보고서가 있는지 확인해야 한다고 적습니다.
+  - API 배포 후에는 대용량 내보내기의 시간과 행 수, 권한이 없을 때의 403 응답을 확인 항목으로 적습니다.
+  - 화면 배포 후에는 CSV의 한글 표시를 확인 항목으로 적습니다.
 - 이 인계문과 달랐던 점
 ````
 
