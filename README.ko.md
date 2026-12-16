@@ -28,6 +28,7 @@ Cursor, Claude Code, VS Code + Copilot, Codex, Gemini CLI 등 SKILL.md 호환 �
 | [oss-code-analysis](skills/oss-code-analysis/) | Execution | OSS 레포 코드 수준 분석 (비교/심층 모드) |
 | [pr-review-merge](skills/pr-review-merge/) | Execution | PR 을 순서대로 pr-review-ste --fix 로 리뷰하고, P3 만 남고 CI 가 통과하면 차례로 머지 |
 | [pr-review-ste](skills/pr-review-ste/) | Execution | 강도별 PR 리뷰 후 P0–P3 지적을 저장소 언어(한국어·영어)의 STE 문체 댓글로 게시, 선택적 수정까지 수행 |
+| [remote-handoff](skills/remote-handoff/) | Execution | 다른 머신·계정의 에이전트에게 넘길 인계문과, 머지 뒤 이 세션에서 검증할 체크리스트 작성 |
 | [ux-sentinel](skills/ux-sentinel/) | System | 반복 UX 개념 자동 감지 및 Notion DB 등록 |
 
 ---
