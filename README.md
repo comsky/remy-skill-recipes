@@ -28,6 +28,7 @@ compatible with Cursor, Claude Code, VS Code + Copilot, Codex, Gemini CLI, and o
 | [gh-ship-pr](skills/gh-ship-pr/) | Execution | Push a committed branch, register a ready PR, optionally wait for CI, address review comments, and merge |
 | [notion-format](skills/notion-format/) | Execution | Auto-detect content type and format rich Notion documents |
 | [oss-code-analysis](skills/oss-code-analysis/) | Execution | Analyze OSS repos at the code level (compare or deep-dive mode) |
+| [parallel-sessions](skills/parallel-sessions/) | Execution | Re-check the remaining work, group it so no two sessions write the same files, and start the independent parts in new sessions at once |
 | [pr-review-merge](skills/pr-review-merge/) | Execution | Review PRs in order with pr-review-ste --fix and merge each once only P3 findings remain and CI passes |
 | [pr-review-ste](skills/pr-review-ste/) | Execution | Review PRs at a chosen level and post P0–P3 findings as STE-style comments in the repository's language (Korean or English), with optional fixes |
 | [remote-handoff](skills/remote-handoff/) | Execution | Write a self-contained brief for an agent on another machine or account, plus the checklist to verify its work here after the merge |
