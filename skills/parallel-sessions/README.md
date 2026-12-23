@@ -58,4 +58,4 @@ This skill checks those before starting and reports what did not start.
 - **Category:** automation
 - **Maturity:** draft
 - **Automatic starts** require a host tool such as `start_session`. Without one, the skill prints manual briefs with the repository and base.
-- **Related:** [remote-handoff](../remote-handoff/) for another machine or account
+- **Related:** [remote-handoff](../remote-handoff/) for another machine or account, [archive-done-sessions](../archive-done-sessions/) to check on the started sessions and archive the finished ones

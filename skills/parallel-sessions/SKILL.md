@@ -12,7 +12,8 @@ description: >
   "남은 Todo 여러 세션에서 동시에", "이제 구현은 새 세션에서"). Starts the
   sessions without asking again. Not for work handed to another machine or
   account (use remote-handoff), not for subagents whose results this turn
-  needs, and not for checking on or archiving sessions already started.
+  needs, and not for checking on or archiving sessions already started (use
+  archive-done-sessions).
 license: MIT
 metadata:
   compatibility: Claude Code in the desktop app, or any agent host with a tool that starts sessions
@@ -50,7 +51,7 @@ builds on commits it does not have, or a blocked item is silently dropped.
 
 - The work goes to another machine or account — use `remote-handoff`
 - This turn needs the results to answer the user — use subagents
-- The user asks how running sessions are doing, or wants them archived
+- The user asks how running sessions are doing, or wants them archived — use `archive-done-sessions`
 - Nothing is decided yet: the user still has to choose an approach that every item depends on
 
 ---
