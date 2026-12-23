@@ -88,14 +88,22 @@ name every kept session.
 
 ## Procedure
 
-Step 1 — Fix the scope. List the sessions and find this session's own ID. The scope is every session below this one, at any depth: the ones it started, the ones those started, and so on. Follow the "started by" field: a list of linked sessions can also hold the parent and siblings. Leave those alone, and mention one only when it affects the result. Raise the list's limit when it may have cut rows off.
+Step 1 — Separate archive targets from sessions to inspect. Find this
+session's ID and follow the "started by" links through all pages of the list.
 
-- A session the user opened under one in scope, such as a side chat, can be archived along with it. Judge it too, but do not archive it by itself.
-- Sessions that are already archived are only counted. Do not judge them; they hold nothing back.
-- When the user names sessions, check only those and the sessions below them. A named session outside this family is in scope too.
-- When the user asks only for the status, do Steps 1–5 and report. Archive nothing.
+- By default, target the descendants of this session at every depth. If the user names sessions, start from those IDs and their descendants instead. Resolve ambiguous names to unique IDs before any archive call.
+- This session is always protected. Its ancestors and siblings are protected unless individually named. Stop traversal at a protected session. Naming a parent does not authorize archiving this session or an unnamed sibling.
+- Inspect the full set the host could archive together, including side chats, and everyone using a worktree that could disappear. Inspection alone grants no authority. A user-opened side chat under a target is in scope only for a joint archive after the same checks. Protection still takes precedence. Never call archive on it separately.
+- If the session list is incomplete or the host's effects are unclear, mark the affected check **Not checked**. Keep the affected sessions. Continue with independent targets whose checks are complete.
+- Count already archived sessions in scope separately. Skip their verdicts but keep looking for active descendants.
+- For a status request, do Steps 1–5 and report. Archive nothing.
 
-Step 2 — Read each session's last report. The row in the list is a hint, not evidence: it shows one PR, which can be an old or an unrelated one. From the last messages take every PR, issue, branch, published page and file the session names, what it said is left, and any question it asked. Then read back to the start of its task, or to the last report this session already checked, and carry over what that check left open: a long last message can hide an earlier second PR, a backup or an unanswered question.
+Step 2 — Read the task history. The list can show an unrelated PR. Start with
+the last report and read back to the task's start. Collect PRs, issues, branches,
+published pages, files, remaining work and unanswered questions. At a verified
+earlier check, reuse its full inventory and read all later messages. Recheck even
+items previously marked complete. If any part is missing or unreadable, record
+**Not checked**. A final message alone cannot establish that the task is done.
 
 Step 3 — Check the results at their source.
 
@@ -106,10 +114,9 @@ Step 3 — Check the results at their source.
 
 Step 4 — Look for what would be lost. Archiving can delete the session's worktree, and once the session is out of sight nobody looks for what it left in a temporary folder. Check its folder and every other worktree it made.
 
-- **Uncommitted changes**: `git status --short`.
-- **Commits that are only local**: compare each branch the session made, not only the one checked out, with its pushed branch. When a branch was merged, check that its tip is the merged PR's head commit or an ancestor of it; after a squash merge a comparison with the default branch always shows commits.
-- **Stashes** made in that worktree. The stash list is shared by all worktrees of the repository, so match them by branch.
-- **Ignored files**: `git status --short --ignored`. Dependencies, caches and build output do not count. A local database, measurements or an `.env` count unless the same content exists elsewhere; compare the content without printing it.
+- **Uncommitted and ignored files**. In every worktree run `git status --short --ignored --untracked-files=all`. This includes individual paths even when Git normally hides untracked files. Inspect the contents of collapsed directories before excluding generated dependencies, caches or builds. A local database, measurements or an `.env` count unless the same content exists elsewhere. Compare without printing values.
+- **Local commits**. Check `git rev-parse --verify HEAD` in each worktree, including a detached `HEAD`, and every branch the session made. For each tip, verify reachability from a current remote branch or the merged PR head. With both commits available, use `git merge-base --is-ancestor <local-tip> <verified-head>`. Exit 0 proves containment. Exit 1 rules out only that head. Any other status means the check failed. Compare with the actual PR head after a squash merge. The default branch alone can give a false alarm. Report a local-only tip with its worktree or branch. If you cannot verify the remote state, record **Not checked**.
+- **Stashes** made in that worktree. The stash list is shared by all worktrees of the repository, so match them by branch. For detached or ambiguous entries, inspect the stash base and worktree history. Mark uncertain ownership **Not checked**.
 - **Files outside the repository** that the report cites, such as a backup or a draft in a temporary folder. They count when no lasting copy exists.
 - **A shared folder**: find the other sessions that use it. Changes there may be theirs; say so instead of counting them against this session. Changes that no session can be shown to own count against the owner of the worktree.
 
@@ -121,36 +128,46 @@ Then give each session one verdict, the first that applies:
 | **Waiting for the user** | It asked a question its task depends on, or needs an approval, a login or a merge; a draft it wrote is not posted yet. An offer of extra work at the end of a report is not such a question |
 | **Unfinished** | A PR is open, or part of its task is not done |
 | **Would lose work** | Step 4 found something that exists only there |
-| **Not checked** | The state of a PR or issue, or a check in Step 4, could not be read. Finding nothing because a command failed is not a clean result |
+| **Not checked** | The session list, task history, PR or issue state, or any loss check is incomplete. A failed command cannot establish a clean result |
 | **Not recorded** | Its task is done, but it left follow-up work that is written down only in its own conversation |
-| **Held** | Its own work is done, but a session below it is kept, or a session that stays works in its worktree |
+| **Held** | Its own work is done, but a required child or worktree user stays, or a cascade would include a protected session |
 | **Done** | None of the above |
 
 Follow-up work is something a person or a session still has to do: a check after the next deployment, a notice to an owner. It counts as recorded when an issue, a PR, a runbook or a committed note holds it. This conversation does not count. A remark that needs no action is not follow-up work.
 
 The same state gets the same verdict on every run. Time without activity does not make a session done.
 
-Step 5 — Order the sessions. Judge all of them before archiving any: a host can archive a session's own child sessions along with it, and one that cannot be archived holds back every session above it. So:
+Step 5 — Plan the calls before archiving anything.
 
-- Archive from the bottom up: a session only after all the sessions below it that are in scope.
-- When one below it is kept, or the host refuses it, every **Done** session above it becomes **Held**. Name the one that holds it, also in the row of a session above it that is kept for another reason. This includes a side chat the user opened: when it is not done, the session above it is held.
-- Among sessions that share a folder, the owner of the worktree goes last, and is **Held** while one of the others stays.
+- Treat a target and the side chats the host archives with it as one operation. Check each member. If any member must stay, hold the target. Never schedule a side chat as a separate prerequisite.
+- Order separate calls from the bottom up. Each in-scope child outside the same operation must be confirmed archived before its parent. For a shared worktree, schedule its owner after all other users outside the same operation. If a user stays and would lose its worktree, hold the owner.
+- If the host would also archive a protected or out-of-scope session, hold the target. A session outside the request that keeps its own worktree and remains untouched needs no call.
+- When a required child or worktree user stays or the host refuses its call, mark every dependent **Done** session **Held**. Propagate the blocker to all dependents and name it even for sessions with another verdict.
 
-Step 6 — Archive the sessions whose verdict is **Done**. The request to archive finished sessions covers them, so do not ask again. It covers no other verdict. Just before each call, look once more at the state and last activity of the session and of each one that would be archived with it. When one was active since you judged it, judge it again, even if it is idle now.
+Step 6 — Archive only eligible operations. The request covers **Done**
+sessions without another question. Before each call, including any retry or
+override, refresh the affected session list, activity and worktree users.
+Repeat the Step 4 loss checks for every affected worktree and session even
+when activity is unchanged. Other processes can write files silently.
 
-Step 7 — Read every result. Count a session as archived only when the result says so, and note the ones archived along with it.
+Repeat Steps 2–4 for new or changed sessions, including any that became
+idle again. Recompute verdicts and the order in Step 5. Stop the affected operation if any check fails, a member must
+stay or a new loss needs consent. An override covers only the losses already
+shown to the user. Never include a protected session.
+
+Step 7 — Read every result. Count each confirmed archive once, including side chats. Look up any member whose result is missing. Keep dependent calls on hold until the host confirms the outcome.
 
 - **The host refuses because something is still live** (a background task, a remote connection, an unsent message): do not repeat the call. Look for what is live. Report it, and ask once whether to stop it and archive. Stopping a session or closing its remote connection needs that answer.
 - **The host refuses because the session is pinned or open on screen**: report it. Do not unpin it.
 - **The permission check gave no verdict**, which is not a refusal: repeat the same call once.
-- **The answer is lost**: look the session up again before another call.
+- **The answer is lost**: check each affected ID. If the outcome is still unknown, report it and do not retry.
 
 Step 8 — Report in the output format. For a kept session, say what the user can do in one step: the question to answer, the PR to merge, the place where a follow-up should be recorded. Then end the turn. Do not wait for sessions that are still working.
 
 When the user then says to archive a kept session anyway:
 
 - It covers the sessions the user names, or all of them when the answer clearly means all. When it could mean either, ask.
-- When the report already named what each one loses, archive without asking again. Take the last look of Step 6 first. When something would be lost that the report did not name, name it and wait for the answer.
+- When the report already named what each one loses, archive without asking again. Repeat Step 6 first. A missing check or an unknown loss still blocks the call. When something would be lost that the report did not name, name it and wait for the answer.
 - A **Working** session is not covered until the user agrees to stop it. A session with a kept one below it or in its worktree, whatever its verdict, needs that one to be covered too.
 - List what it left under **Still to do**, with "recorded nowhere" where that is so.
 
@@ -159,7 +176,7 @@ When the user then says to archive a kept session anyway:
 ## Guardrails
 
 - Archive only sessions in scope with the verdict **Done**, or ones the user named after seeing what they hold.
-- Never archive the session this runs in. Archive its parent or a sibling only when the user names it, and after the same checks.
+- Never archive the session this runs in. A named ancestor or sibling still needs the same checks. Never allow an indirect archive of a protected session.
 - Never delete a session, a worktree, a branch or a stash.
 - Do not commit, push, merge, copy or move files, file issues, post comments or start sessions to make a session count as done. Report what is missing.
 - Do not send messages to the sessions, unless the user asks.
@@ -269,4 +286,4 @@ In the Claude desktop app (observed 2026-12):
 - The row's `label` says `worktree <name>` for the session that owns a worktree and `folder <path>` for one that only works in it.
 - A local worktree with changes that `git status` lists stays about 30 days after archiving. Ignored files go with the worktree for good. `unarchive_session` brings back the session, not those files.
 - The refusal for live work does not say what is live. `remoteControlActive: true` on an idle session is a likely cause, but some sessions with it on are archived without trouble.
-- Pass the row's `label` in `session`. When auto mode's check gives no verdict, send the call again in a response of its own.
+- Pass the row's `label` in `session` only if it still resolves uniquely to the checked ID. When auto mode's check gives no verdict, send the call again in a response of its own.

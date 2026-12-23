@@ -5,7 +5,7 @@ what the others still need.
 
 This skill:
 
-- Looks only at sessions this session started, not at its parent or siblings
+- Checks descendants by default. An ancestor or sibling needs an explicit request. This session always stays.
 - Reads each session's last report and checks every PR and issue it names
 - Finds what archiving would lose: uncommitted or unpushed work, ignored files, files kept only in a temporary folder
 - Keeps a session whose follow-up work is recorded nowhere
@@ -26,8 +26,8 @@ same verdict each time.
 
 ## Procedure
 
-1. **Scope** — sessions this one started, and the ones those started
-2. **Read** — each session's last report
+1. **Scope** — identify targets and check which other sessions the host would affect
+2. **Read** — the full task history or a verified inventory and all later messages
 3. **Check** — PRs, issues and other results at their source
 4. **Judge** — what archiving would lose, then one verdict per session
 5. **Archive** — only the done ones, from the bottom up, reading every result

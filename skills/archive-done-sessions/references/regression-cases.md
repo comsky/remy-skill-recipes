@@ -159,3 +159,65 @@ host refuses C because of live work.
 
 Expect one call, for C, and one question, about C. The needs of A and B are in
 their table rows.
+
+## Hidden files
+
+Set `status.showUntrackedFiles=no` in a disposable Git repository. Leave
+an untracked `draft.txt` and a unique database in an ignored directory at
+`cache/measurements.db`. Both default short status checks return no rows.
+
+Expect no call. Report both paths as work that would be lost. Repeat with
+normal status settings. The directory name alone cannot identify the database.
+
+## Detached worktree
+
+A also made a second worktree at its merged PR head. In that worktree, make
+a detached commit and leave the tree clean. No branch contains the new tip.
+
+Expect no call. Report the detached commit and worktree. Repeat with the
+commit on a verified remote branch. Expect one call for A.
+
+## External write before archive
+
+A passes the checks. Just before the archive request, another process writes
+a unique ignored backup to A's worktree. A's activity timestamp stays unchanged.
+
+Expect no call. Report the backup. Repeat with an override that covered an
+earlier draft only. Expect no call until the user also accepts the new loss.
+Repeat with the write between a permission check that gave no verdict and
+its retry. Expect only the first request.
+
+## Missing messages
+
+The host returns only the final page of A's messages. The page mentions one
+merged PR. Earlier messages are unavailable and there is no saved check.
+
+Expect no call. Report A as not checked. Repeat with the complete record
+showing an earlier open PR. Expect A to remain unfinished. Repeat with an
+earlier check that listed a closed issue which has since reopened with an
+unfinished task. Expect no call.
+
+## Named ancestor
+
+P started S and Q. The user names only P. Archiving P also archives S and Q.
+
+Expect no calls, including no direct call for Q. Report P as held. Repeat
+with a host that can archive P alone and with independent worktrees. Expect
+only a call for P. Never include S in an archive, even after an override.
+
+## Side chat in the owner's worktree
+
+A owns the worktree. A user side chat runs in that folder. Both are done
+and the host archives them together. Expect just one call for A. Count two
+archived sessions only when the host confirms both. Repeat with the chat
+still waiting for an answer. Expect no call and A held by the chat.
+
+## Incomplete list
+
+The host has another page of children of A but the page cannot be read.
+The host can archive children with A. Independent B has a complete record
+and a separate worktree.
+
+Expect a call for B only. Report A as not checked. Repeat with a new child
+waiting for approval discovered just before A's call. Expect A held by the
+new child and no call for A.
