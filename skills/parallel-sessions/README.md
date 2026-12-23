@@ -29,8 +29,8 @@ This skill checks those before starting and reports what did not start.
 2. **Re-check** — issues, PRs, branches, running sessions
 3. **Map** — files each item writes, what it waits for, what it shares
 4. **Group** — same files together, blocked items held, the rest in parallel
-5. **Brief and start** — one brief per session, all started in one go
-6. **Report** — started, not started and why, already done
+5. **Brief and start** — check existing owners and launch in order within the user's limit
+6. **Report** — confirmed starts, unconfirmed requests, held items with reasons and completed work
 
 ---
 
@@ -48,6 +48,7 @@ This skill checks those before starting and reports what did not start.
 | File | Purpose |
 | --- | --- |
 | [SKILL.md](SKILL.md) | Procedure, brief format, guardrails, examples |
+| [regression-cases.md](references/regression-cases.md) | Simulated launches and expected reports |
 
 ---
 
@@ -56,5 +57,5 @@ This skill checks those before starting and reports what did not start.
 - **Type:** Execution
 - **Category:** automation
 - **Maturity:** draft
-- **Needs:** a host tool that starts sessions, such as `start_session` in the Claude desktop app
+- **Automatic starts** require a host tool such as `start_session`. Without one, the skill prints manual briefs with the repository and base.
 - **Related:** [remote-handoff](../remote-handoff/) for another machine or account

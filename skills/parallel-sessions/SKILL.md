@@ -57,9 +57,8 @@ builds on commits it does not have, or a blocked item is silently dropped.
 
 ## Inputs Required
 
-Do not run this skill without:
+For both automatic and manual starts, check these inputs first.
 
-- [ ] A tool that starts a session from a brief (in the Claude desktop app, `start_session`)
 - [ ] Remaining work this conversation decided on, or issues the user names
 - [ ] Read access to the repositories and issues involved
 
@@ -68,7 +67,10 @@ Optional but recommended:
 - [ ] Issue numbers or a part of the work, when only some of it should start
 - [ ] A limit on the number of sessions
 
-Without a tool that starts sessions, print the briefs for the user to paste and say that nothing was started.
+Automatic starts also require a launch tool such as `start_session`. Without one,
+follow Steps 1–5, apply the limit in Step 6 and print the eligible briefs for
+manual use. Skip the launch calls and report zero starts in Step 8. Include
+the required checkout in each brief and list any blocked work separately.
 
 ---
 
@@ -77,7 +79,7 @@ Without a tool that starts sessions, print the briefs for the user to paste and 
 Write to the user in their language, in this order:
 
 1. One sentence: how many sessions started.
-2. A table of started sessions: link or name, what it does, what it will need the user for (an approval, a login, a merge) or "none".
+2. If any starts are confirmed, a table of started sessions: link or name, what it does, what it will need the user for (an approval, a login, a merge) or "none".
 3. **Not started**: one line per item with the reason and the event that unblocks it. Leave it out when empty.
 4. **Already done**: items the re-check found finished or under way elsewhere, with the PR or session, and small ones finished here in Step 2. Leave it out when empty.
 
@@ -88,6 +90,8 @@ Each brief has these parts, in this order; leave out a part that would be empty:
 
 ```text
 <Goal in one sentence, with owner/repo#N>
+Start in <repository and folder> from <base branch and required commit, if any>.
+Verify the base in a separate worktree before editing. Stop if it is unavailable.
 
 To do
 1. <step; read the issue body and its comments first>
@@ -123,12 +127,17 @@ Step 2 — Re-check each item. The conversation may be older than the work. Fetc
 
 Step 3 — Find what each remaining item needs and touches. List the files or modules it will write (search the code; do not guess from the title), the items it waits for, and the shared things it uses: a local container stack, a port, a cluster, a tracking issue whose body several sessions would edit, a sequence such as ADR or migration numbers.
 
+Check the files and resources this session and other running sessions own,
+including work on other issues. If a file or exclusive resource is already in use,
+hold the conflicting item until the owner releases it, unless Step 4 permits a
+separate copy or independent additions. Report the owner and what must be released.
+
 Step 4 — Group into sessions.
 
 - **Same files**: one session, items in order. Separate branches do not make this safe; the second PR to merge pays for it in conflicts. Give each item its own PR unless they are one change, and have the brief stack a PR on the one before it and state the merge order. Files that most changes only add lines to (translations, a route list, a changelog) do not count: each session adds its own lines and merges the default branch before it pushes.
 - **Same exclusive resource**, such as a container that one item recreates while another tests against it: one session, or a separate copy for each (its own project name and port).
 - **Waits for another item**: hold it, or put it after that item in the same session when it is the direct next step. If it only needs a contract that is already fixed (an accepted ADR, a published schema), it can start now against that contract; the brief says what stays unverified until the real thing exists. When only the last act waits (turning a setting on), start the preparation and hold that act.
-- **Needs commits that are only on this branch**: commit them under the user's rules, start the session from this branch, and say in the brief which PR it builds on, that its own PR merges after that one, and that this session still owns this branch. If the host cannot start from this branch, hold the item until the merge.
+- **Needs commits that are only on this branch**: commit them under the user's rules, start the session from this branch, and say in the brief which PR it builds on, that its own PR merges after that one, and that this session still owns this branch. If an automatic start cannot use this branch, hold the item until the merge. For a manual start, name the branch and commit and require the user to have access to both.
 - **One change across two repositories**: one session, started in the repository with more of the work. The brief tells it to make its own worktree in the other one and to link the two PRs.
 - **Independent**: its own session. Small related fixes in one area can share a session.
 
@@ -143,13 +152,25 @@ Step 5 — Write the briefs in the format above. The new session has not seen th
 - the boundary with every sibling session that comes close, on both sides, and with files this session still changes
 - who edits a tracking issue that several items share: this session does, and the others put their result in their last message
 
-Step 6 — Start them in that order without waiting for one to finish, each in its own worktree cut from the current default branch, unless Step 4 says otherwise. A session that only reads can share a checkout. For another repository, pass that repository's folder. Do not ask for confirmation first: calling this skill is the go-ahead for starting sessions. It adds no other permission.
+Step 6 — If the user sets a session limit, apply it in launch order. Reserve
+one slot per request before sending it. Keep the same reservation across
+interruptions. A confirmed start counts even after the session finishes.
+Release a slot only on a confirmed refusal. At the limit, list the remaining groups under
+**Not started**. Wait for fresh permission before offering cards or starting those groups.
+For manual use, print one brief per eligible group within the user's limit.
+
+Start eligible groups without waiting for the work to finish. Use a separate
+worktree from the current default branch unless Step 4 specifies another base.
+A read-only session can share a checkout. Pass the target repository's folder.
+Calling this skill authorizes these starts without further confirmation.
+All other actions still require their own authority.
 
 Step 7 — Read every result. Count a session as started only when the result says so.
 
-- Refused over a limit: offer the rest in the way the host allows (a card the user can click), or list it under Not started. Do not retry in a loop.
-- Refused for an argument: fix that argument and start it once more.
-- After an interruption, list the running sessions before starting anything again, so that no brief runs twice.
+- If the host refuses a start over its limit, offer a card only if it preserves the required repository and base and fits the user's remaining limit. Reserve a slot for each outstanding card. List the group under **Not started** with the card or the checkout it needs.
+- If the host rejects an argument, correct it and retry once under Step 6. Keep the required repository and base.
+- After an interruption or a lost response, match each request to launch history and running and completed sessions before resuming. Use the request ID when available. Count each confirmed start once. An empty running list does not prove refusal.
+- If the outcome remains unknown, keep the slot reserved and do not retry. Flag the item as **Start unconfirmed** under **Not started**. Say what evidence would confirm the outcome. Do not start conflicting work while the request remains unresolved.
 
 Step 8 — Report in the output format. If a held item waits for an event that will not reach this session, such as a deployment, offer to record it where that event happens (the tracking issue, a runbook). Then follow the user's own rule for a session that waits on others, if there is one (a sidebar section, a label), and end the turn. Do not wait or poll.
 
@@ -233,6 +254,7 @@ The brief for the first session:
 
 ```text
 acme/api#132와 acme/api#131을 차례로 구현하고 PR을 하나씩 엽니다.
+`~/work/acme/api`의 `main`에서 별도 워크트리를 만듭니다. 편집 전에 저장소와 기준 브랜치를 확인합니다.
 
 할 일
 1. 두 이슈의 본문과 댓글을 읽습니다.
@@ -271,10 +293,12 @@ The report:
 
 ## Notes
 
+Check the procedure with the [regression cases](references/regression-cases.md) using a simulated host.
+
 In the Claude desktop app (observed 2026-12):
 
 - Use `start_session` with `initiation: "user_asked"` and `context: "fresh"`. Put the brief in `prompt` and the reason for the work in `background`. A fork of the conversation is for a single follow-up in a short conversation.
-- At most 5 started sessions work at once, and 10 start per user message. Above that, propose the rest as cards (`initiation: "own_initiative"`). A card is refused with a `cwd` and drops `source_branch`, which is why those sessions start first.
+- At most 5 started sessions work at once, and 10 start per user message. For host refusals, use cards (`initiation: "own_initiative"`) only when Step 7 permits them. A card is refused with a `cwd` and drops `source_branch`, which is why those sessions start first.
 - When a started session ends its turn, the app sends this session a note with its last message. On a host without that, tell the user to read the result there.
 - Sessions start only in a turn the user began. When another session's report frees a held item, propose it or ask.
 - A new worktree is cut from the base branch. Pass `source_branch` to start from this session's branch.
