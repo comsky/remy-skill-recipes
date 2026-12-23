@@ -3,8 +3,8 @@
 Engineering-grade skill recipes for working with LLMs.
 
 This repository is a curated collection of reusable, structured prompt workflows
-designed for software engineering tasks — debugging, documentation, review,
-research, automation, and system analysis.
+designed for software engineering tasks — code review, commits and pull requests,
+documentation, research, and work split across several agent sessions.
 
 Each skill follows the [SKILL.md open standard](https://agentskills.io/) —
 compatible with Cursor, Claude Code, VS Code + Copilot, Codex, Gemini CLI, and other SKILL.md-compatible agents.
@@ -15,24 +15,63 @@ compatible with Cursor, Claude Code, VS Code + Copilot, Codex, Gemini CLI, and o
 
 ### Browse
 
+#### Review and merge
+
+Check a change, review pull requests and merge them.
+
+| Skill | Type | Description |
+|---|---|---|
+| [change-reaudit](skills/change-reaudit/) | Execution | Re-audit code changes for side effects, regressions, and edge cases |
+| [pr-review-ste](skills/pr-review-ste/) | Execution | Review PRs at a chosen level and post P0–P3 findings as STE-style comments in the repository's language (Korean or English), with optional fixes |
+| [pr-review-merge](skills/pr-review-merge/) | Execution | Review PRs in order with pr-review-ste --fix and merge each once only P3 findings remain and CI passes |
+| [gh-ship-pr](skills/gh-ship-pr/) | Execution | Push a committed branch, register a ready PR, optionally wait for CI, address review comments, and merge |
+
+#### Commit preparation
+
+Confirm the branch and clean up before committing.
+
+| Skill | Type | Description |
+|---|---|---|
+| [branch-context-check](skills/branch-context-check/) | Execution | Verify branch/worktree intent before staging, committing, or pushing |
+| [finalize-and-commit](skills/finalize-and-commit/) | Execution | Finalize code for production — dedup, hardcode audit, clean commits |
+| [docs-finalize-and-commit](skills/docs-finalize-and-commit/) | Execution | Finalize documentation with convention discovery and consistency checks |
+
+#### Agent sessions
+
+Split work across sessions, hand it to another machine, and archive the sessions that are done.
+
+| Skill | Type | Description |
+|---|---|---|
+| [parallel-sessions](skills/parallel-sessions/) | Execution | Re-check the remaining work, group it so no two sessions write the same files, and start the independent parts in new sessions at once |
+| [archive-done-sessions](skills/archive-done-sessions/) | Execution | Check the sessions this one started, archive those whose work is finished and recorded, and report what the rest still need |
+| [remote-handoff](skills/remote-handoff/) | Execution | Write a self-contained brief for an agent on another machine or account, plus the checklist to verify its work here after the merge |
+
+#### Documentation
+
+Write architecture documents, record decisions and format Notion pages.
+
 | Skill | Type | Description |
 |---|---|---|
 | [architecture-spec](skills/architecture-spec/) | Execution | Risk-based architecture doc generation with auto-leveling (A/B/C) |
-| [archive-done-sessions](skills/archive-done-sessions/) | Execution | Check the sessions this one started, archive those whose work is finished and recorded, and report what the rest still need |
-| [branch-context-check](skills/branch-context-check/) | Execution | Verify branch/worktree intent before staging, committing, or pushing |
-| [change-reaudit](skills/change-reaudit/) | Execution | Re-audit code changes for side effects, regressions, and edge cases |
-| [cjk-text-wrap-audit](skills/cjk-text-wrap-audit/) | Execution | Diagnose CJK text-wrapping bugs with evidence-first cascade and verification checks |
-| [competitive-feature-benchmark](skills/competitive-feature-benchmark/) | Execution | Compare competing products at the UX and interaction level |
-| [docs-finalize-and-commit](skills/docs-finalize-and-commit/) | Execution | Finalize documentation with convention discovery and consistency checks |
-| [finalize-and-commit](skills/finalize-and-commit/) | Execution | Finalize code for production — dedup, hardcode audit, clean commits |
 | [frontend-decision-sync](skills/frontend-decision-sync/) | Execution | Persist reusable frontend decisions into project documentation |
-| [gh-ship-pr](skills/gh-ship-pr/) | Execution | Push a committed branch, register a ready PR, optionally wait for CI, address review comments, and merge |
 | [notion-format](skills/notion-format/) | Execution | Auto-detect content type and format rich Notion documents |
+
+#### Research
+
+Compare how products and open-source projects solve the same problem.
+
+| Skill | Type | Description |
+|---|---|---|
+| [competitive-feature-benchmark](skills/competitive-feature-benchmark/) | Execution | Compare competing products at the UX and interaction level |
 | [oss-code-analysis](skills/oss-code-analysis/) | Execution | Analyze OSS repos at the code level (compare or deep-dive mode) |
-| [parallel-sessions](skills/parallel-sessions/) | Execution | Re-check the remaining work, group it so no two sessions write the same files, and start the independent parts in new sessions at once |
-| [pr-review-merge](skills/pr-review-merge/) | Execution | Review PRs in order with pr-review-ste --fix and merge each once only P3 findings remain and CI passes |
-| [pr-review-ste](skills/pr-review-ste/) | Execution | Review PRs at a chosen level and post P0–P3 findings as STE-style comments in the repository's language (Korean or English), with optional fixes |
-| [remote-handoff](skills/remote-handoff/) | Execution | Write a self-contained brief for an agent on another machine or account, plus the checklist to verify its work here after the merge |
+
+#### UI and UX
+
+Fix CJK text wrapping and keep track of recurring UX concepts.
+
+| Skill | Type | Description |
+|---|---|---|
+| [cjk-text-wrap-audit](skills/cjk-text-wrap-audit/) | Execution | Diagnose CJK text-wrapping bugs with evidence-first cascade and verification checks |
 | [ux-sentinel](skills/ux-sentinel/) | System | Auto-detect recurring UX concepts and persist to Notion DB |
 
 ### Install a skill
@@ -41,6 +80,12 @@ Install all skills at once from the [skills.sh marketplace](https://skills.sh/co
 
 ```bash
 npx skills add comsky/remy-skill-recipes
+```
+
+Install one skill:
+
+```bash
+npx skills add comsky/remy-skill-recipes --skill parallel-sessions
 ```
 
 Or copy a single skill manually:
@@ -143,11 +188,11 @@ These skills:
 
 | Category      | Description                        |
 | ------------- | ---------------------------------- |
-| review        | Change audits, regression analysis |
-| research      | Competitive feature analysis       |
-| cleanup       | Refactor and commit structuring    |
-| documentation | Architecture specs, design docs    |
-| automation    | Persistent or DB-connected skills  |
+| review        | Change audits, pull request review and merge |
+| research      | Product and open-source comparison |
+| cleanup       | Branch checks and commit structuring |
+| documentation | Architecture specs, decisions, formatted docs |
+| automation    | Agent sessions, publishing, DB-connected skills |
 
 ---
 
@@ -229,6 +274,7 @@ Rules:
 - Follow the SKILL.md standard (YAML frontmatter required)
 - Include realistic examples
 - Document guardrails and failure patterns
+- Add the skill to both READMEs and to its group in `skills.sh.json`
 
 ---
 

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "groupings": [
+    {
+      "title": "Review and merge",
+      "description": "Check a change, review pull requests and merge them.",
+      "skills": [
+        "change-reaudit",
+        "pr-review-ste",
+        "pr-review-merge",
+        "gh-ship-pr"
+      ]
+    },
+    {
+      "title": "Commit preparation",
+      "description": "Confirm the branch and clean up before committing.",
+      "skills": [
+        "branch-context-check",
+        "finalize-and-commit",
+        "docs-finalize-and-commit"
+      ]
+    },
+    {
+      "title": "Agent sessions",
+      "description": "Split work across sessions, hand it to another machine, and archive the sessions that are done.",
+      "skills": [
+        "parallel-sessions",
+        "archive-done-sessions",
+        "remote-handoff"
+      ]
+    },
+    {
+      "title": "Documentation",
+      "description": "Write architecture documents, record decisions and format Notion pages.",
+      "skills": [
+        "architecture-spec",
+        "frontend-decision-sync",
+        "notion-format"
+      ]
+    },
+    {
+      "title": "Research",
+      "description": "Compare how products and open-source projects solve the same problem.",
+      "skills": [
+        "competitive-feature-benchmark",
+        "oss-code-analysis"
+      ]
+    },
+    {
+      "title": "UI and UX",
+      "description": "Fix CJK text wrapping and keep track of recurring UX concepts.",
+      "skills": [
+        "cjk-text-wrap-audit",
+        "ux-sentinel"
+      ]
+    }
+  ]
+}
