@@ -58,4 +58,4 @@
 - **분류:** automation
 - **성숙도:** draft
 - **자동 시작**에는 `start_session` 같은 도구가 필요합니다. 도구가 없으면 저장소와 기준 브랜치를 적은 수동 실행용 지시문을 출력합니다.
-- **관련 스킬:** 다른 머신이나 계정에 맡길 때는 [remote-handoff](../remote-handoff/)
+- **관련 스킬:** 다른 머신이나 계정에 맡길 때는 [remote-handoff](../remote-handoff/), 시작한 세션을 확인하고 끝난 것을 보관할 때는 [archive-done-sessions](../archive-done-sessions/)

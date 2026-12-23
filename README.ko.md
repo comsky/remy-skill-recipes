@@ -16,6 +16,7 @@ Cursor, Claude Code, VS Code + Copilot, Codex, Gemini CLI 등 SKILL.md 호환 �
 | 스킬 | 유형 | 설명 |
 |---|---|---|
 | [architecture-spec](skills/architecture-spec/) | Execution | 리스크 기반 아키텍처 문서 자동 생성 (A/B/C 레벨) |
+| [archive-done-sessions](skills/archive-done-sessions/) | Execution | 이 세션이 시작한 세션을 확인해, 끝났고 후속 작업까지 기록된 것은 보관하고 나머지는 무엇이 더 필요한지 보고 |
 | [branch-context-check](skills/branch-context-check/) | Execution | 스테이징/커밋/푸시 전 브랜치와 워크트리 목적 일치 여부 점검 |
 | [change-reaudit](skills/change-reaudit/) | Execution | 코드 변경 재감사 — 사이드 이펙트, 회귀, 엣지 케이스 |
 | [cjk-text-wrap-audit](skills/cjk-text-wrap-audit/) | Execution | CJK 텍스트 줄바꿈 버그를 증거 우선 캐스케이드/검증 절차로 진단 |
