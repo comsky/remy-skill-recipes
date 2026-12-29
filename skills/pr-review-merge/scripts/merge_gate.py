@@ -92,10 +92,14 @@ def split_checks(checks: list, exempt: set[str]) -> tuple[list[str], list[str]]:
     return failing, pending
 
 
-def check_problems(repo: str, number: int, exempt: set[str]) -> tuple[list[str], list[str]]:
-    """Failing and pending required checks, minus the exempt ones."""
-    checks = gh_checks(str(number), "--repo", repo, "--required", "--json", "name,bucket")
-    if checks is None:  # no required checks configured: every check counts
+def check_problems(
+    repo: str, number: int, exempt: set[str], no_wait_ci: bool = False
+) -> tuple[list[str], list[str]]:
+    """Check required jobs by default. Without waiting, every reported failure counts."""
+    checks = None
+    if not no_wait_ci:
+        checks = gh_checks(str(number), "--repo", repo, "--required", "--json", "name,bucket")
+    if checks is None:
         checks = gh_checks(str(number), "--repo", repo, "--json", "name,bucket") or []
     return split_checks(checks, exempt)
 
@@ -103,7 +107,7 @@ def check_problems(repo: str, number: int, exempt: set[str]) -> tuple[list[str],
 def merged_checks(repo: str, number: int, exempt: set[str]) -> str:
     """How all checks of a PR merged without waiting stand now, required or not."""
     checks = gh_checks(str(number), "--repo", repo, "--json", "name,bucket")
-    if checks is None:
+    if not checks:
         return "no check result yet"  # not a pass: the runs may not have started, or gh failed
     failing, pending = split_checks(checks, exempt)
     parts = []
@@ -111,7 +115,16 @@ def merged_checks(repo: str, number: int, exempt: set[str]) -> str:
         parts.append("failing checks: " + ", ".join(failing))
     if pending:
         parts.append("pending checks: " + ", ".join(pending))
-    return "; ".join(parts) or "checks passed" + (" (exempt checks not counted)" if exempt else "")
+    counted = [c for c in checks if not is_exempt(c["name"], exempt)]
+    if not parts and any(c["bucket"] == "pass" for c in counted):
+        parts.append("checks passed")
+    skipped = [c["name"] for c in counted if c["bucket"] == "skipping"]
+    if skipped:
+        parts.append("skipped checks: " + ", ".join(skipped))
+    ignored = [f"{c['name']} ({c['bucket']})" for c in checks if is_exempt(c["name"], exempt)]
+    if ignored:
+        parts.append("exempt checks: " + ", ".join(ignored))
+    return "; ".join(parts) or "no check result yet"
 
 
 def pr_status(repo: str, number: int, exempt: set[str], no_wait_ci: bool = False) -> tuple[str, str]:
@@ -127,7 +140,7 @@ def pr_status(repo: str, number: int, exempt: set[str], no_wait_ci: bool = False
     threads = unresolved_threads(repo, number)
     if threads:
         holds.append(f"{threads} unresolved review thread(s)")
-    failing, pending = check_problems(repo, number, exempt)
+    failing, pending = check_problems(repo, number, exempt, no_wait_ci)
     if failing:
         holds.append("failing checks: " + ", ".join(failing))
     if pending and not no_wait_ci:
