@@ -7,7 +7,9 @@ description: >
   no PR numbers, take the open PRs this session created, else the current
   branch's PR, and confirm them first. Use when the user wants PRs reviewed,
   fixed and merged in turn ("/pr-review-merge 5513 5514 5515",
-  "/pr-review-merge", "리뷰하고 차례로 머지", "이 세션 PR 다 머지해").
+  "/pr-review-merge", "리뷰하고 차례로 머지", "이 세션 PR 다 머지해"). With
+  --no-wait-ci, merge without waiting for pending CI checks
+  ("/pr-review-merge --no-wait-ci 5513", "CI 기다리지 말고 머지").
 license: MIT
 metadata:
   compatibility: Claude Code
@@ -70,6 +72,7 @@ Optional but recommended:
 
 - [ ] PR numbers in merge order (without them, the skill picks and confirms them)
 - [ ] The CI checks to treat as exempt (e.g., an external analysis service that fails on its own)
+- [ ] `--no-wait-ci`: merge without waiting for pending checks. Off unless the user passes it or says not to wait for CI
 
 ---
 
@@ -77,7 +80,7 @@ Optional but recommended:
 
 1. Before starting, when no PR numbers were given: one line naming the PRs and their order, then wait for the go-ahead.
 2. Per PR: the `pr-review-ste` review and outcome posts on GitHub, any fix commits, and one squash merge whose title and body follow the repository's commit rules (what the PR changed and why).
-3. To the user, one table: PR, review rounds, P0–P3 counts of the last round, merge commit (or skipped, or stopped), exempted checks.
+3. To the user, one table: PR, review rounds, P0–P3 counts of the last round, merge commit (or skipped, or stopped), exempted checks. With `--no-wait-ci`, also how each merged PR's checks stand and which merges used `--admin`.
 4. On a stop: the PRs merged, the PR stopped on, and why.
 
 ---
@@ -94,7 +97,7 @@ Once the list is fixed, start the gate. It keeps the session from stopping
 until every PR in the list is merged, closed or a draft:
 
 ```bash
-python3 <skill-dir>/scripts/merge_gate.py init --repo <owner/repo> --prs <N> [<N> ...] [--exempt "<check name>" ...]
+python3 <skill-dir>/scripts/merge_gate.py init --repo <owner/repo> --prs <N> [<N> ...] [--exempt "<check name>" ...] [--no-wait-ci]
 ```
 
 `--exempt` matches a check whose name starts with the text, ignoring case
@@ -112,14 +115,26 @@ Step 3 — Merge with `--match-head-commit <head>` only when all of these hold:
 - No P0–P2 findings remain.
 - Every P3 finding has an outcome post. A review with no findings counts as done.
 - No review thread is unresolved. A finding that sits only in the review body is closed by its outcome post.
-- Every required CI check passes, except the checks the user exempts. While checks are pending, wait with `gh pr checks <N> --watch`.
+- Every required CI check passes, except the checks the user exempts. While checks are pending, wait with `gh pr checks <N> --watch`; with `--no-wait-ci`, see below.
 - Branch protection does not wait on an approval. If it does, stop and say whose approval it needs.
+
+With `--no-wait-ci`, a pending check does not hold the merge; every other
+condition of Step 3 does, and a check that has already failed on the head is
+still a failure. Merge without `--admin` first. When GitHub refuses, read the
+base branch's rules (`gh api repos/<owner/repo>/rules/branches/<base>` and
+`gh api repos/<owner/repo>/branches/<base>/protection`, where a 404 "Branch not
+protected" means no rule) and the PR's `reviewDecision`:
+
+- Pending required checks are the only unmet rule: merge with `--admin --match-head-commit <head>`. If GitHub refuses that too, wait for the checks.
+- Any other rule is unmet (an approval, a merge queue), or the rules cannot be read: do not use `--admin`. Stop and say which rule holds the PR.
 
 Step 4 — After a merge, merge the base branch into the next PR, resolve conflicts, and push. If the merge commit changed files the PR touches, run `/pr-review-ste --fix --since <head before the merge> <N>` and apply Step 2 to its findings. Otherwise go to Step 3 on the new head.
 
 Skip a PR that becomes a draft or is closed, and say so.
 
 When a CI check fails because of this PR, fix it, push, and go back to Step 1.
+With `--no-wait-ci`, run that check's command locally before the push, since
+the merge will not wait for its new result.
 Stop and ask the user when a conflict needs a product decision, or when a CI
 check fails for a reason this PR did not cause. Every stop this procedure names
 (these two, three rounds of P0–P2 in Step 2, a required approval in Step 3)
@@ -128,6 +143,11 @@ releases the gate first, with the reason, then reports:
 ```bash
 python3 <skill-dir>/scripts/merge_gate.py stop --reason "<why>"
 ```
+
+With `--no-wait-ci`, run `merge_gate.py status` once after the last merge. It
+prints how all checks of each merged PR stand now, required or not. Report failed, pending and
+not-yet-reported checks as they are; do not wait for them, and do not push a
+fix to the base branch.
 
 Done when every PR not skipped is MERGED and the head right before each merge
 commit met Step 3.
@@ -140,7 +160,8 @@ commit met Step 3.
 - Never merge a head that Step 3 did not clear; `--match-head-commit` stops a merge when someone pushed meanwhile.
 - Never force push, rebase a shared branch, or skip hooks.
 - Never lower a finding's priority to reach a merge; `pr-review-ste` sets priorities.
-- Never treat a CI failure as exempt unless the user named that check.
+- Never treat a CI failure as exempt unless the user named that check. `--no-wait-ci` covers pending checks only.
+- Never use `--admin` without `--no-wait-ci`, or to pass a rule other than a pending required check: it also bypasses approvals.
 - With no PR numbers, post nothing and push nothing before the user confirms the list.
 - Stop on a product decision, an unrelated CI failure, a required approval, or three rounds of P0–P2.
 - Never release the gate (`merge_gate.py stop`) to end a run that can still continue; release it only for a stop this procedure names.
@@ -156,6 +177,7 @@ Common bad outputs:
 - Looping forever because each P3 fix moves the head and the reviewed-head check fails
 - Waiting forever on a PR that became a draft or was closed
 - Reviewing or pushing to PRs the session only mentioned
+- Reporting a PR merged with `--no-wait-ci` as passing CI while its checks are pending or not reported yet
 - Reporting "done" while a later PR in the list was never merged
 
 ---
@@ -215,9 +237,43 @@ Exempted: SonarCloud Code Analysis.
 
 ---
 
+## Example 3 (Without Waiting for CI)
+
+**Input:**
+
+```text
+/pr-review-merge --no-wait-ci 5530 5531
+```
+
+**Output:**
+
+```bash
+python3 <skill-dir>/scripts/merge_gate.py init --repo <owner/repo> --prs 5530 5531 --no-wait-ci
+```
+
+1. #5530: one P2 found and fixed; the second round finds nothing. `lint` is still queued; merged without `--admin`, since the base branch requires no check.
+2. #5531: merging the base branch changes no file the PR touches. No findings; merged while `lint` and `build` are pending.
+
+After the last merge, `merge_gate.py status` prints:
+
+```text
+<owner/repo> status=running
+#5530 merged — failing checks: lint
+#5531 merged — pending checks: lint, build
+```
+
+| PR | Rounds | P0 | P1 | P2 | P3 | Result | Checks after the merge |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| #5530 | 2 | 0 | 0 | 0 | 0 | merged `b7c1d20` | `lint` failed |
+| #5531 | 1 | 0 | 0 | 0 | 0 | merged `f03a9e8` | `lint`, `build` pending |
+
+`--admin`: not used.
+
+---
+
 ## Notes
 
 - Depends on `pr-review-ste` for review, priorities, fixes and outcome posts.
 - The re-review in Step 4 covers only the files the base-branch merge changed (`pr-review-ste --since`).
-- The Stop hook in the frontmatter runs `merge_gate.py hook` whenever the session tries to stop. It reads GitHub (PR state, merge conflicts, unresolved threads, required checks minus the exempt ones) and blocks the stop with what is left on the first open PR. It does nothing when the session has no run, when the run is done or released, while a background task runs (its end resumes the session), or when GitHub cannot be read. After 30 blocks with no new merge it releases the run on its own.
+- The Stop hook in the frontmatter runs `merge_gate.py hook` whenever the session tries to stop. It reads GitHub (PR state, merge conflicts, unresolved threads, required checks minus the exempt ones, and minus pending ones with `--no-wait-ci`) and blocks the stop with what is left on the first open PR. It does nothing when the session has no run, when the run is done or released, while a background task runs (its end resumes the session), or when GitHub cannot be read. After 30 blocks with no new merge it releases the run on its own.
 - The run's state lives in `~/.claude/pr-review-merge/<session id>.json`. `merge_gate.py status` prints what still holds each PR. `init` removes state files older than a week.

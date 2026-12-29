@@ -3,12 +3,14 @@
 
 Subcommands:
 
-  init --repo OWNER/REPO --prs N [N ...] [--exempt CHECK ...]
-      Record the run for this session (CLAUDE_CODE_SESSION_ID).
+  init --repo OWNER/REPO --prs N [N ...] [--exempt CHECK ...] [--no-wait-ci]
+      Record the run for this session (CLAUDE_CODE_SESSION_ID). With
+      --no-wait-ci a pending check does not hold a PR; a failed one still does.
   stop --reason TEXT
       Record that the run stopped for the user; the gate lets the session stop.
   status
-      Print each PR's state and what still holds it.
+      Print each PR's state and what still holds it. In a --no-wait-ci run,
+      also print how the checks of each merged PR stand now.
   hook
       Stop-hook mode: read the hook JSON on stdin. While a PR of the run is
       neither merged nor skipped, block the stop with what is left.
@@ -83,17 +85,36 @@ def is_exempt(name: str, exempt: set[str]) -> bool:
     return any(name.lower().startswith(e.strip().lower()) for e in exempt if e.strip())
 
 
-def check_problems(repo: str, number: int, exempt: set[str]) -> tuple[list[str], list[str]]:
-    """Failing and pending required checks, minus the exempt ones."""
-    checks = gh_checks(str(number), "--repo", repo, "--required", "--json", "name,bucket")
-    if checks is None:  # no required checks configured: every check counts
-        checks = gh_checks(str(number), "--repo", repo, "--json", "name,bucket") or []
+def split_checks(checks: list, exempt: set[str]) -> tuple[list[str], list[str]]:
+    """Names of the failing and the pending checks, minus the exempt ones."""
     failing = [c["name"] for c in checks if c["bucket"] in ("fail", "cancel") and not is_exempt(c["name"], exempt)]
     pending = [c["name"] for c in checks if c["bucket"] == "pending" and not is_exempt(c["name"], exempt)]
     return failing, pending
 
 
-def pr_status(repo: str, number: int, exempt: set[str]) -> tuple[str, str]:
+def check_problems(repo: str, number: int, exempt: set[str]) -> tuple[list[str], list[str]]:
+    """Failing and pending required checks, minus the exempt ones."""
+    checks = gh_checks(str(number), "--repo", repo, "--required", "--json", "name,bucket")
+    if checks is None:  # no required checks configured: every check counts
+        checks = gh_checks(str(number), "--repo", repo, "--json", "name,bucket") or []
+    return split_checks(checks, exempt)
+
+
+def merged_checks(repo: str, number: int, exempt: set[str]) -> str:
+    """How all checks of a PR merged without waiting stand now, required or not."""
+    checks = gh_checks(str(number), "--repo", repo, "--json", "name,bucket")
+    if checks is None:
+        return "no check result yet"  # not a pass: the runs may not have started, or gh failed
+    failing, pending = split_checks(checks, exempt)
+    parts = []
+    if failing:
+        parts.append("failing checks: " + ", ".join(failing))
+    if pending:
+        parts.append("pending checks: " + ", ".join(pending))
+    return "; ".join(parts) or "checks passed" + (" (exempt checks not counted)" if exempt else "")
+
+
+def pr_status(repo: str, number: int, exempt: set[str], no_wait_ci: bool = False) -> tuple[str, str]:
     """('merged' | 'skipped' | 'open', what holds it)."""
     pr = gh_json("pr", "view", str(number), "--repo", repo, "--json", "state,isDraft,mergeable")
     if pr["state"] == "MERGED":
@@ -109,7 +130,7 @@ def pr_status(repo: str, number: int, exempt: set[str]) -> tuple[str, str]:
     failing, pending = check_problems(repo, number, exempt)
     if failing:
         holds.append("failing checks: " + ", ".join(failing))
-    if pending:
+    if pending and not no_wait_ci:
         holds.append("pending checks: " + ", ".join(pending))
     holds.append("not merged")
     return "open", "; ".join(holds)
@@ -117,7 +138,8 @@ def pr_status(repo: str, number: int, exempt: set[str]) -> tuple[str, str]:
 
 def evaluate(state: dict) -> list[tuple[int, str, str]]:
     exempt = set(state.get("exempt", []))
-    return [(n, *pr_status(state["repo"], n, exempt)) for n in state["prs"]]
+    no_wait_ci = state.get("no_wait_ci", False)
+    return [(n, *pr_status(state["repo"], n, exempt, no_wait_ci)) for n in state["prs"]]
 
 
 def cmd_init(args: argparse.Namespace) -> None:
@@ -128,8 +150,8 @@ def cmd_init(args: argparse.Namespace) -> None:
         for old in STATE_DIR.glob("*.json"):
             if time.time() - old.stat().st_mtime > STALE_SECONDS:
                 old.unlink(missing_ok=True)
-    save(sid, {"repo": args.repo, "prs": args.prs, "exempt": args.exempt, "status": "running",
-               "blocks": 0, "started": int(time.time())})
+    save(sid, {"repo": args.repo, "prs": args.prs, "exempt": args.exempt,
+               "no_wait_ci": args.no_wait_ci, "status": "running", "blocks": 0, "started": int(time.time())})
     print(f"gate set for {args.repo} " + " ".join(f"#{n}" for n in args.prs))
 
 
@@ -150,6 +172,8 @@ def cmd_status(_: argparse.Namespace) -> None:
         sys.exit("no pr-review-merge run in this session")
     print(f"{state['repo']} status={state['status']}")
     for n, st, why in evaluate(state):
+        if st == "merged" and state.get("no_wait_ci"):
+            why = merged_checks(state["repo"], n, set(state.get("exempt", [])))
         print(f"#{n} {st}" + (f" — {why}" if why else ""))
 
 
@@ -198,6 +222,7 @@ def main() -> None:
     p.add_argument("--repo", required=True)
     p.add_argument("--prs", type=int, nargs="+", required=True)
     p.add_argument("--exempt", nargs="*", default=[])
+    p.add_argument("--no-wait-ci", action="store_true")
     p.set_defaults(fn=cmd_init)
     p = sub.add_parser("stop")
     p.add_argument("--reason", required=True)
